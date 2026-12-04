@@ -125,7 +125,13 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
   }
   const rateLimitSegments = [];
   rateLimitPct != null && rateLimitSegments.push(usagePct(Number(rateLimitPct), "5h") + resetBracket(rateLimitResetsAt)), weekLimitPct != null && rateLimitSegments.push(usagePct(Number(weekLimitPct), "7d") + resetBracket(weekLimitResetsAt));
-  const rateLimitsPart = rateLimitSegments.join(DOT), effortPart = effortLevel ? ` (${effortLevel})` : "", modelPart = `${fg24(200, 80, 220)}\u{1F916} ${model}${effortPart}${RESET}`, durationSec = Math.floor(durationMs / 1e3), durationMin = Math.floor(durationSec / 60), durationSecRem = durationSec % 60, durationHours = Math.floor(durationMin / 60), durationMinRem = durationMin % 60, durationStr = durationHours > 0 ? `${durationHours}h ${durationMinRem}m` : `${durationMin}m ${durationSecRem}s`, clockPart = `${fg24(150, 150, 150)}\u23F1\uFE0F ${durationStr}${RESET}`, costPart = totalCostUsd > 0 ? `${fg24(150, 150, 150)}\u{1F4B5} $${totalCostUsd.toFixed(2)}${RESET}` : "";
+  const rateLimitsPart = rateLimitSegments.join(DOT), effortPart = effortLevel ? ` (${{
+    low: "L",
+    medium: "M",
+    high: "H",
+    xhigh: "X",
+    max: "MAX"
+  }[effortLevel.toLowerCase()] ?? effortLevel})` : "", modelPart = `${fg24(200, 80, 220)}\u{1F916} ${model}${effortPart}${RESET}`, durationSec = Math.floor(durationMs / 1e3), durationMin = Math.floor(durationSec / 60), durationSecRem = durationSec % 60, durationHours = Math.floor(durationMin / 60), durationMinRem = durationMin % 60, durationStr = durationHours > 0 ? `${durationHours}h ${durationMinRem}m` : `${durationMin}m ${durationSecRem}s`, clockPart = `${fg24(150, 150, 150)}\u23F1\uFE0F ${durationStr}${RESET}`, costPart = totalCostUsd > 0 ? `${fg24(150, 150, 150)}\u{1F4B5} $${totalCostUsd.toFixed(2)}${RESET}` : "";
   function detectTerminalWidth() {
     const envColumns = parseInt(process.env.COLUMNS ?? "", 10);
     if (envColumns > 0) return envColumns;

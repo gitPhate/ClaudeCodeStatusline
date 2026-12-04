@@ -297,7 +297,15 @@ process.stdin.on('end', () => {
   }
   const rateLimitsPart = rateLimitSegments.join(DOT);
 
-  const effortPart = effortLevel ? ` (${effortLevel})` : '';
+  const EFFORT_ABBREV: Record<string, string> = {
+    low: 'L',
+    medium: 'M',
+    high: 'H',
+    xhigh: 'X',
+    max: 'MAX',
+  };
+  // Unknown levels fall back to the raw text so nothing is silently hidden.
+  const effortPart = effortLevel ? ` (${EFFORT_ABBREV[effortLevel.toLowerCase()] ?? effortLevel})` : '';
 
   const modelPart = `${fg24(200, 80, 220)}🤖 ${model}${effortPart}${RESET}`;
 
