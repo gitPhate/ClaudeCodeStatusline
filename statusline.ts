@@ -50,13 +50,14 @@ process.stdin.on('end', () => {
   const model = input?.model?.display_name || 'unknown';
   const cwd = input?.workspace?.current_dir || input?.cwd || '.';
   const repoNameFromInput = input?.workspace?.repo?.name;
-  const usedPct = Number(input?.context_window?.used_percentage ?? 0) || 0;
+  // Claude Code's used_percentage is measured against the auto-compact window
+  // (since v2.1.336), not the full context window — so it's shown separately as
+  // "to compact", while the main percentage follows the whole context window.
+  const compactPct = Number(input?.context_window?.used_percentage ?? 0) || 0;
   const totalInputTokens = Number(input?.context_window?.total_input_tokens ?? 0) || 0;
   const maxContextTokens =
-    Number(input?.context_window?.max_tokens ?? input?.context_window?.context_window_size ?? 0) ||
-    (usedPct > 0 ? Math.round(totalInputTokens / (usedPct / 100)) : 0);
-  const linesAdded = Number(input?.cost?.total_lines_added ?? 0) || 0;
-  const linesRemoved = Number(input?.cost?.total_lines_removed ?? 0) || 0;
+    Number(input?.context_window?.max_tokens ?? input?.context_window?.context_window_size ?? 0) || 0;
+  const usedPct = maxContextTokens > 0 ? (totalInputTokens * 100) / maxContextTokens : compactPct;
   const rateLimitPct = input?.rate_limits?.five_hour?.used_percentage;
   const weekLimitPct = input?.rate_limits?.seven_day?.used_percentage;
   const rateLimitResetsAt = input?.rate_limits?.five_hour?.resets_at;
@@ -277,7 +278,8 @@ process.stdin.on('end', () => {
     ? `🪟 ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}`
     : `🪟 ${formatTokenCount(totalInputTokens)}`;
 
-  const velocityPart = `${fg24(150, 150, 150)}lines ${RESET}${fg24(0, 200, 80)}+${linesAdded}${RESET} ${fg24(220, 40, 20)}-${linesRemoved}${RESET}`;
+  const compactSuffix =
+    compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}🗜️ ${Math.round(compactPct)}%${RESET}` : '';
 
   const DOT = ` ${fg24(100, 100, 100)}·${RESET} `;
 
@@ -371,8 +373,8 @@ process.stdin.on('end', () => {
   const MAX_BAR_BLOCKS = 20;
   // In 2-line mode, velocity/rate-limits/clock/cost move to row 2, so they no
   // longer compete with the bar/branch/repo for row 1's width budget.
-  const trailingLineOneParts = twoLine ? [] : [velocityPart, rateLimitsPart, clockPart, costPart];
-  const contextPartZeroBar = usageTrio(usedPct, contextLabel, 0);
+  const trailingLineOneParts = twoLine ? [] : [rateLimitsPart, clockPart, costPart];
+  const contextPartZeroBar = usageTrio(usedPct, contextLabel, 0) + compactSuffix;
   const modelContextPartZeroBar = [modelPart, contextPartZeroBar].filter(Boolean).join(' ');
   const branchPlaceholderForBar = branch ? `${branchPrefix}${branch}${branchSuffix}` : '';
   const repoPartForBar = [styledRepoName(repoName), leafPart, branchPlaceholderForBar, worktreePart, dirtyPart]
@@ -387,7 +389,7 @@ process.stdin.on('end', () => {
   // A worktree indicator takes priority over the context bar's blocks: when
   // shown, the bar collapses to just its percentage so the line has room.
   const barBlocks = hasWorktree ? 0 : Math.max(0, Math.min(MAX_BAR_BLOCKS, barBudget));
-  const contextPart = usageTrio(usedPct, contextLabel, barBlocks);
+  const contextPart = usageTrio(usedPct, contextLabel, barBlocks) + compactSuffix;
   const modelContextPart = [modelPart, contextPart].filter(Boolean).join(' ');
 
   // Branch shrinks first, sized against the full (untruncated) repo name.
@@ -439,7 +441,7 @@ process.stdin.on('end', () => {
   let output = hardTruncateToTerminal(lineOneParts.join(SEP));
 
   if (twoLine) {
-    const lineTwoParts = [velocityPart, rateLimitsPart, clockPart, costPart].filter(Boolean);
+    const lineTwoParts = [rateLimitsPart, clockPart, costPart].filter(Boolean);
     if (lineTwoParts.length > 0) {
       output += '\n' + hardTruncateToTerminal(lineTwoParts.join(SEP));
     }
