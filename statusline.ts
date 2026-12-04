@@ -9,7 +9,7 @@ import * as path from 'path';
 // live copy at ~/.claude/statusline.js and this repo copy must always be
 // kept in sync, `node statusline.js --version` lets you confirm which
 // version a given copy is running without reading its source.
-const SCRIPT_VERSION = '1.2.2';
+const SCRIPT_VERSION = '1.3.0';
 
 if (process.argv.includes('--version')) {
   process.stdout.write(`${SCRIPT_VERSION}\n`);
@@ -279,7 +279,7 @@ process.stdin.on('end', () => {
     : `🪟 ${formatTokenCount(totalInputTokens)}`;
 
   const compactSuffix =
-    compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}🗜️ ${Math.round(compactPct)}%${RESET}` : '';
+    compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.round(compactPct)}% to compact${RESET}` : '';
 
   const DOT = ` ${fg24(100, 100, 100)}·${RESET} `;
 

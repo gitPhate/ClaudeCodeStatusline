@@ -20,7 +20,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var import_child_process = require("child_process"), path = __toESM(require("path"));
-const SCRIPT_VERSION = "1.2.2";
+const SCRIPT_VERSION = "1.3.0";
 process.argv.includes("--version") && (process.stdout.write(`${SCRIPT_VERSION}
 `), process.exit(0));
 let raw = "";
@@ -118,7 +118,7 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
     untracked > 0 ? `${fg24(150, 150, 150)}?${untracked}${RESET}` : "",
     added > 0 ? `${fg24(0, 200, 80)}+${added}${RESET}` : "",
     deleted > 0 ? `${fg24(220, 40, 20)}-${deleted}${RESET}` : ""
-  ].filter(Boolean).join(" ") : "", branchPrefix = branch ? `\x1B[1m${fg24(0, 215, 215)}\u{1F33F} (` : "", branchSuffix = branch ? `)${RESET}` : "", worktreeName = input?.worktree?.name || input?.workspace?.git_worktree || "", hasWorktree = !!worktreeName, worktreePart = hasWorktree ? `${fg24(80, 220, 120)}\u{1F333} ${worktreeName}${RESET}` : "", contextLabel = maxContextTokens ? `\u{1FA9F} ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}` : `\u{1FA9F} ${formatTokenCount(totalInputTokens)}`, compactSuffix = compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}\u{1F5DC}\uFE0F ${Math.round(compactPct)}%${RESET}` : "", DOT = ` ${fg24(100, 100, 100)}\xB7${RESET} `;
+  ].filter(Boolean).join(" ") : "", branchPrefix = branch ? `\x1B[1m${fg24(0, 215, 215)}\u{1F33F} (` : "", branchSuffix = branch ? `)${RESET}` : "", worktreeName = input?.worktree?.name || input?.workspace?.git_worktree || "", hasWorktree = !!worktreeName, worktreePart = hasWorktree ? `${fg24(80, 220, 120)}\u{1F333} ${worktreeName}${RESET}` : "", contextLabel = maxContextTokens ? `\u{1FA9F} ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}` : `\u{1FA9F} ${formatTokenCount(totalInputTokens)}`, compactSuffix = compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.round(compactPct)}% to compact${RESET}` : "", DOT = ` ${fg24(100, 100, 100)}\xB7${RESET} `;
   function resetBracket(resetsAtSec) {
     const resetIn = formatResetIn(resetsAtSec);
     return resetIn ? ` ${fg24(150, 150, 150)}(reset ${resetIn})${RESET}` : "";
