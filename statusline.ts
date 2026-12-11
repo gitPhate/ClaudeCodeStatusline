@@ -9,7 +9,7 @@ import * as path from 'path';
 // live copy at ~/.claude/statusline.js and this repo copy must always be
 // kept in sync, `node statusline.js --version` lets you confirm which
 // version a given copy is running without reading its source.
-const SCRIPT_VERSION = '1.3.0';
+const SCRIPT_VERSION = '1.3.1';
 
 if (process.argv.includes('--version')) {
   process.stdout.write(`${SCRIPT_VERSION}\n`);
@@ -52,7 +52,7 @@ process.stdin.on('end', () => {
   const repoNameFromInput = input?.workspace?.repo?.name;
   // Claude Code's used_percentage is measured against the auto-compact window
   // (since v2.1.336), not the full context window — so it's shown separately as
-  // "to compact", while the main percentage follows the whole context window.
+  // "left to compact" (100 - used), while the main percentage follows the whole context window.
   const compactPct = Number(input?.context_window?.used_percentage ?? 0) || 0;
   const totalInputTokens = Number(input?.context_window?.total_input_tokens ?? 0) || 0;
   const maxContextTokens =
@@ -279,7 +279,7 @@ process.stdin.on('end', () => {
     : `🪟 ${formatTokenCount(totalInputTokens)}`;
 
   const compactSuffix =
-    compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.round(compactPct)}% to compact${RESET}` : '';
+    compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.max(0, Math.round(100 - compactPct))}% left to compact${RESET}` : '';
 
   const DOT = ` ${fg24(100, 100, 100)}·${RESET} `;
 

@@ -12,7 +12,7 @@ Reading left to right:
 
 - 🤖 **Model** — display name, plus the reasoning effort level abbreviated in parentheses when set: `(L)` low, `(M)` medium, `(H)` high, `(X)` xhigh, `(MAX)` max (e.g. `Sonnet 5.5 (M)`). Unknown levels are shown as-is.
 - 🪟 **Context usage** — tokens used vs. the full context window, with a gradient bar (green → yellow → red, up to 20 blocks) and the percentage of that full window (e.g. `84.6k/1.0M 🟢 ████ 8%`)
-- **To compact** — after a `-`, the percentage Claude Code reports (`used_percentage`), which is measured against the auto-compact window rather than the full window since Claude Code v2.1.336 (e.g. `- 21% to compact`). Hidden when Claude Code doesn't report a value.
+- **Left to compact** — after a `-`, the percentage remaining before auto-compact, computed as `100 - used_percentage` (Claude Code measures `used_percentage` against the auto-compact window rather than the full window since v2.1.336; e.g. `- 79% left to compact`). Hidden when Claude Code doesn't report a value.
 - **Repo & branch** — repo name, current directory leaf (if different from the repo root), and the git branch, prefixed with 🌿
 - 🌳 **Worktree** — when the session is running inside a git worktree, its name is shown next to the branch
 - **Dirty status** — counts of modified (`~`), untracked (`?`), added (`+`), and deleted (`-`) files
