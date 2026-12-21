@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Claude Code status line: repo | branch | context bar | usage | cost | velocity | model
+// Claude Code status line: repo | branch | context | usage | cost | velocity | model
 // All colors are 24-bit truecolor ANSI escapes.
 
 import { execSync } from 'child_process';
@@ -28,6 +28,10 @@ interface StatusInput {
     total_input_tokens?: number;
     max_tokens?: number;
     context_window_size?: number;
+    current_usage?: {
+      cache_creation_input_tokens?: number;
+      cache_read_input_tokens?: number;
+    } | null;
   };
   cost?: { total_lines_added?: number; total_lines_removed?: number; total_duration_ms?: number; total_cost_usd?: number };
   rate_limits?: {
@@ -58,6 +62,9 @@ process.stdin.on('end', () => {
   const maxContextTokens =
     Number(input?.context_window?.max_tokens ?? input?.context_window?.context_window_size ?? 0) || 0;
   const usedPct = maxContextTokens > 0 ? (totalInputTokens * 100) / maxContextTokens : compactPct;
+  // Cache tokens of the last API call (null/absent before the first request).
+  const cacheReadTokens = Number(input?.context_window?.current_usage?.cache_read_input_tokens ?? 0) || 0;
+  const cacheWriteTokens = Number(input?.context_window?.current_usage?.cache_creation_input_tokens ?? 0) || 0;
   const rateLimitPct = input?.rate_limits?.five_hour?.used_percentage;
   const weekLimitPct = input?.rate_limits?.seven_day?.used_percentage;
   const rateLimitResetsAt = input?.rate_limits?.five_hour?.resets_at;
@@ -104,40 +111,9 @@ process.stdin.on('end', () => {
   const fg24 = (r: number, g: number, b: number): string => `\x1b[38;2;${r};${g};${b}m`;
   const SEP = `${fg24(100, 100, 100)} | ${RESET}`;
 
-  function lerp(a: number, b: number, t: number): number {
-    return Math.round(a + (b - a) * t);
-  }
-
-  // Color for the block at position `idx` out of `total`, along a fixed
-  // green -> yellow -> red gradient spanning the whole bar (position-based,
-  // not value-based), same idea as the AKCodez gradient progress bar gist.
-  function gradientBlockColor(idx: number, total: number): RGB {
-    const t = total > 1 ? idx / (total - 1) : 0;
-    let r: number, g: number, b: number;
-    if (t <= 0.5) {
-      const tt = t / 0.5;
-      r = lerp(0, 220, tt);
-      g = lerp(200, 200, tt);
-      b = lerp(80, 0, tt);
-    } else {
-      const tt = (t - 0.5) / 0.5;
-      r = lerp(220, 220, tt);
-      g = lerp(200, 40, tt);
-      b = lerp(0, 20, tt);
-    }
-    return [r, g, b];
-  }
-
-  // `totalBlocks` controls how many of the (up to 20) gradient blocks are
-  // drawn — the bar shrinks by lowering this, while filled/empty and the
-  // gradient colors are recomputed from scratch so the redraw always looks
-  // right at any size, down to 0 (no bar, just the label/emoji/percentage).
-  function usageTrio(rawPct: number, label: string, totalBlocks = 20): string {
+  function usageTrio(rawPct: number, label: string): string {
     const pct = Math.max(0, Math.min(100, rawPct));
     const pctInt = Math.round(pct);
-
-    const filled = totalBlocks > 0 ? Math.max(0, Math.min(totalBlocks, Math.round((pct / 100) * totalBlocks))) : 0;
-    const empty = totalBlocks - filled;
 
     let emoji: string, lr: number, lg: number, lb: number;
     if (pctInt < 20) {
@@ -157,18 +133,8 @@ process.stdin.on('end', () => {
       [lr, lg, lb] = [220, 40, 20];
     }
 
-    let filledBar = '';
-    for (let i = 0; i < filled; i++) {
-      const [r, g, b] = gradientBlockColor(i, totalBlocks);
-      filledBar += `${fg24(r, g, b)}█`;
-    }
-    const emptyBar = empty > 0 ? `${fg24(60, 60, 60)}${'█'.repeat(empty)}` : '';
-    const bar = `${filledBar}${emptyBar}${RESET}`;
-
     const labelPart = label ? `${fg24(150, 150, 150)}${label} ${RESET}` : '';
-    return totalBlocks > 0
-      ? `${labelPart}${emoji} ${bar} ${fg24(lr, lg, lb)}${pctInt}%${RESET}`
-      : `${labelPart}${emoji} ${fg24(lr, lg, lb)}${pctInt}%${RESET}`;
+    return `${labelPart}${emoji} ${fg24(lr, lg, lb)}${pctInt}%${RESET}`;
   }
 
   function formatResetIn(resetsAtSec: number | undefined): string {
@@ -279,9 +245,14 @@ process.stdin.on('end', () => {
     : `🪟 ${formatTokenCount(totalInputTokens)}`;
 
   const compactSuffix =
-    compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.max(0, Math.round(100 - compactPct))}% to compact${RESET}` : '';
+    compactPct > 0 ? ` ${fg24(150, 150, 150)}(compact ${Math.max(0, Math.round(100 - compactPct))}%)${RESET}` : '';
 
   const DOT = ` ${fg24(100, 100, 100)}·${RESET} `;
+
+  const cacheSuffix =
+    cacheReadTokens > 0 || cacheWriteTokens > 0
+      ? `${DOT}${fg24(150, 150, 150)}cache R ${formatTokenCount(cacheReadTokens)}/W ${formatTokenCount(cacheWriteTokens)}${RESET}`
+      : '';
 
   function resetBracket(resetsAtSec: number | undefined): string {
     const resetIn = formatResetIn(resetsAtSec);
@@ -356,13 +327,6 @@ process.stdin.on('end', () => {
   // Code claims for itself regardless of what we report as the line length.
   const safetyMargin = 4;
 
-  // Below this width (e.g. a split/narrow pane), spread the line across two
-  // rows instead of shrinking everything to fit one — model/context/repo on
-  // row 1, velocity/rate-limits/clock/cost on row 2. Each row then gets the
-  // FULL terminal width to itself rather than splitting one shared budget.
-  const TWO_LINE_WIDTH_THRESHOLD = 160;
-  const twoLine = terminalWidth < TWO_LINE_WIDTH_THRESHOLD;
-
   // Truncates `text` to at most `available` visible characters, appending a
   // single-character ellipsis instead of the removed tail. Used for both the
   // branch name and the repo name, whichever needs to shrink to make the
@@ -374,31 +338,19 @@ process.stdin.on('end', () => {
     return keep > 0 ? `${text.slice(0, keep)}…` : '…';
   }
 
-  // Context bar shrinks before anything else, by drawing fewer of its (up to
-  // 20) blocks — sized against the full label/percentage plus the full,
-  // untruncated branch and repo name, since those only shrink afterward if
-  // shrinking the bar down to nothing still isn't enough.
-  const MAX_BAR_BLOCKS = 20;
-  // In 2-line mode, velocity/rate-limits/clock/cost move to row 2, so they no
-  // longer compete with the bar/branch/repo for row 1's width budget.
-  const trailingLineOneParts = twoLine ? [] : [rateLimitsPart, clockPart, costPart];
-  const contextPartZeroBar = usageTrio(usedPct, contextLabel, 0) + compactSuffix;
-  const modelContextPartZeroBar = [modelPart, contextPartZeroBar].filter(Boolean).join(' ');
-  const branchPlaceholderForBar = branch ? `${branchPrefix}${branch}${branchSuffix}` : '';
-  const repoPartForBar = [styledRepoName(repoName), leafPart, branchPlaceholderForBar, worktreePart, dirtyPart]
-    .filter(Boolean)
-    .join(' ');
-  const otherPartsForBar = [modelContextPartZeroBar, repoPartForBar, ...trailingLineOneParts].filter(Boolean);
-  const lengthWithoutBar = stripAnsi(otherPartsForBar.join(SEP)).length;
-  // Drawing 1+ blocks (vs. none) reintroduces an extra separating space
-  // between the bar and the percentage, so N blocks cost N+1 chars relative
-  // to the zero-bar baseline, not N.
-  const barBudget = terminalWidth - safetyMargin - lengthWithoutBar - 1;
-  // A worktree indicator takes priority over the context bar's blocks: when
-  // shown, the bar collapses to just its percentage so the line has room.
-  const barBlocks = hasWorktree ? 0 : Math.max(0, Math.min(MAX_BAR_BLOCKS, barBudget));
-  const contextPart = usageTrio(usedPct, contextLabel, barBlocks) + compactSuffix;
+  const contextPart = usageTrio(usedPct, contextLabel) + compactSuffix + cacheSuffix;
   const modelContextPart = [modelPart, contextPart].filter(Boolean).join(' ');
+
+  // Below this width (e.g. a split/narrow pane), spread the line across two
+  // rows instead of shrinking everything to fit one — model/context/repo on
+  // row 1, rate-limits/clock/cost on row 2. Each row then gets the FULL
+  // terminal width to itself rather than splitting one shared budget.
+  const TWO_LINE_WIDTH_THRESHOLD = 160;
+  const twoLine = terminalWidth < TWO_LINE_WIDTH_THRESHOLD;
+
+  // In 2-line mode, rate-limits/clock/cost move to row 2, so they no
+  // longer compete with the branch/repo for row 1's width budget.
+  const trailingLineOneParts = twoLine ? [] : [rateLimitsPart, clockPart, costPart];
 
   // Branch shrinks first, sized against the full (untruncated) repo name.
   const branchPlaceholder = branch ? `${branchPrefix}${branchSuffix}` : '';

@@ -31,7 +31,7 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
   } catch {
     input = {};
   }
-  const model = input?.model?.display_name || "unknown", cwd = input?.workspace?.current_dir || input?.cwd || ".", repoNameFromInput = input?.workspace?.repo?.name, compactPct = Number(input?.context_window?.used_percentage ?? 0) || 0, totalInputTokens = Number(input?.context_window?.total_input_tokens ?? 0) || 0, maxContextTokens = Number(input?.context_window?.max_tokens ?? input?.context_window?.context_window_size ?? 0) || 0, usedPct = maxContextTokens > 0 ? totalInputTokens * 100 / maxContextTokens : compactPct, rateLimitPct = input?.rate_limits?.five_hour?.used_percentage, weekLimitPct = input?.rate_limits?.seven_day?.used_percentage, rateLimitResetsAt = input?.rate_limits?.five_hour?.resets_at, weekLimitResetsAt = input?.rate_limits?.seven_day?.resets_at, effortLevel = input?.effort?.level || "", durationMs = Number(input?.cost?.total_duration_ms ?? 0) || 0, totalCostUsd = Number(input?.cost?.total_cost_usd ?? 0) || 0, repoName = repoNameFromInput || path.basename(cwd);
+  const model = input?.model?.display_name || "unknown", cwd = input?.workspace?.current_dir || input?.cwd || ".", repoNameFromInput = input?.workspace?.repo?.name, compactPct = Number(input?.context_window?.used_percentage ?? 0) || 0, totalInputTokens = Number(input?.context_window?.total_input_tokens ?? 0) || 0, maxContextTokens = Number(input?.context_window?.max_tokens ?? input?.context_window?.context_window_size ?? 0) || 0, usedPct = maxContextTokens > 0 ? totalInputTokens * 100 / maxContextTokens : compactPct, cacheReadTokens = Number(input?.context_window?.current_usage?.cache_read_input_tokens ?? 0) || 0, cacheWriteTokens = Number(input?.context_window?.current_usage?.cache_creation_input_tokens ?? 0) || 0, rateLimitPct = input?.rate_limits?.five_hour?.used_percentage, weekLimitPct = input?.rate_limits?.seven_day?.used_percentage, rateLimitResetsAt = input?.rate_limits?.five_hour?.resets_at, weekLimitResetsAt = input?.rate_limits?.seven_day?.resets_at, effortLevel = input?.effort?.level || "", durationMs = Number(input?.cost?.total_duration_ms ?? 0) || 0, totalCostUsd = Number(input?.cost?.total_cost_usd ?? 0) || 0, repoName = repoNameFromInput || path.basename(cwd);
   let branch = "", modified = 0, untracked = 0, added = 0, deleted = 0;
   try {
     const statusLines = (0, import_child_process.execSync)("git --no-optional-locks status --porcelain --branch --untracked-files=all", {
@@ -48,32 +48,10 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
     branch = "";
   }
   const RESET = "\x1B[0m", fg24 = (r, g, b) => `\x1B[38;2;${r};${g};${b}m`, SEP = `${fg24(100, 100, 100)} | ${RESET}`;
-  function lerp(a, b, t) {
-    return Math.round(a + (b - a) * t);
-  }
-  function gradientBlockColor(idx, total) {
-    const t = total > 1 ? idx / (total - 1) : 0;
-    let r, g, b;
-    if (t <= 0.5) {
-      const tt = t / 0.5;
-      r = lerp(0, 220, tt), g = lerp(200, 200, tt), b = lerp(80, 0, tt);
-    } else {
-      const tt = (t - 0.5) / 0.5;
-      r = lerp(220, 220, tt), g = lerp(200, 40, tt), b = lerp(0, 20, tt);
-    }
-    return [r, g, b];
-  }
-  function usageTrio(rawPct, label, totalBlocks = 20) {
-    const pct = Math.max(0, Math.min(100, rawPct)), pctInt = Math.round(pct), filled = totalBlocks > 0 ? Math.max(0, Math.min(totalBlocks, Math.round(pct / 100 * totalBlocks))) : 0, empty = totalBlocks - filled;
+  function usageTrio(rawPct, label) {
+    const pct = Math.max(0, Math.min(100, rawPct)), pctInt = Math.round(pct);
     let emoji, lr, lg, lb;
-    pctInt < 20 ? (emoji = "\u{1F7E2}", [lr, lg, lb] = [0, 200, 80]) : pctInt < 50 ? (emoji = "\u{1F6A7}", [lr, lg, lb] = [230, 180, 20]) : pctInt < 70 ? (emoji = "\u{1F514}", [lr, lg, lb] = [230, 140, 20]) : pctInt < 90 ? (emoji = "\u{1F525}", [lr, lg, lb] = [230, 100, 20]) : (emoji = "\u{1F6A8}", [lr, lg, lb] = [220, 40, 20]);
-    let filledBar = "";
-    for (let i = 0; i < filled; i++) {
-      const [r, g, b] = gradientBlockColor(i, totalBlocks);
-      filledBar += `${fg24(r, g, b)}\u2588`;
-    }
-    const emptyBar = empty > 0 ? `${fg24(60, 60, 60)}${"\u2588".repeat(empty)}` : "", bar = `${filledBar}${emptyBar}${RESET}`, labelPart = label ? `${fg24(150, 150, 150)}${label} ${RESET}` : "";
-    return totalBlocks > 0 ? `${labelPart}${emoji} ${bar} ${fg24(lr, lg, lb)}${pctInt}%${RESET}` : `${labelPart}${emoji} ${fg24(lr, lg, lb)}${pctInt}%${RESET}`;
+    return pctInt < 20 ? (emoji = "\u{1F7E2}", [lr, lg, lb] = [0, 200, 80]) : pctInt < 50 ? (emoji = "\u{1F6A7}", [lr, lg, lb] = [230, 180, 20]) : pctInt < 70 ? (emoji = "\u{1F514}", [lr, lg, lb] = [230, 140, 20]) : pctInt < 90 ? (emoji = "\u{1F525}", [lr, lg, lb] = [230, 100, 20]) : (emoji = "\u{1F6A8}", [lr, lg, lb] = [220, 40, 20]), `${label ? `${fg24(150, 150, 150)}${label} ${RESET}` : ""}${emoji} ${fg24(lr, lg, lb)}${pctInt}%${RESET}`;
   }
   function formatResetIn(resetsAtSec) {
     if (resetsAtSec == null) return "";
@@ -118,7 +96,7 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
     untracked > 0 ? `${fg24(150, 150, 150)}?${untracked}${RESET}` : "",
     added > 0 ? `${fg24(0, 200, 80)}+${added}${RESET}` : "",
     deleted > 0 ? `${fg24(220, 40, 20)}-${deleted}${RESET}` : ""
-  ].filter(Boolean).join(" ") : "", branchPrefix = branch ? `\x1B[1m${fg24(0, 215, 215)}\u{1F33F} (` : "", branchSuffix = branch ? `)${RESET}` : "", worktreeName = input?.worktree?.name || input?.workspace?.git_worktree || "", hasWorktree = !!worktreeName, worktreePart = hasWorktree ? `${fg24(80, 220, 120)}\u{1F333} ${worktreeName}${RESET}` : "", contextLabel = maxContextTokens ? `\u{1FA9F} ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}` : `\u{1FA9F} ${formatTokenCount(totalInputTokens)}`, compactSuffix = compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.max(0, Math.round(100 - compactPct))}% to compact${RESET}` : "", DOT = ` ${fg24(100, 100, 100)}\xB7${RESET} `;
+  ].filter(Boolean).join(" ") : "", branchPrefix = branch ? `\x1B[1m${fg24(0, 215, 215)}\u{1F33F} (` : "", branchSuffix = branch ? `)${RESET}` : "", worktreeName = input?.worktree?.name || input?.workspace?.git_worktree || "", worktreePart = !!worktreeName ? `${fg24(80, 220, 120)}\u{1F333} ${worktreeName}${RESET}` : "", contextLabel = maxContextTokens ? `\u{1FA9F} ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}` : `\u{1FA9F} ${formatTokenCount(totalInputTokens)}`, compactSuffix = compactPct > 0 ? ` ${fg24(150, 150, 150)}(compact ${Math.max(0, Math.round(100 - compactPct))}%)${RESET}` : "", DOT = ` ${fg24(100, 100, 100)}\xB7${RESET} `, cacheSuffix = cacheReadTokens > 0 || cacheWriteTokens > 0 ? `${DOT}${fg24(150, 150, 150)}cache R ${formatTokenCount(cacheReadTokens)}/W ${formatTokenCount(cacheWriteTokens)}${RESET}` : "";
   function resetBracket(resetsAtSec) {
     const resetIn = formatResetIn(resetsAtSec);
     return resetIn ? ` ${fg24(150, 150, 150)}(R ${resetIn})${RESET}` : "";
@@ -143,14 +121,14 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
       }
     return 120;
   }
-  const terminalWidth = detectTerminalWidth(), safetyMargin = 4, twoLine = terminalWidth < 160;
+  const terminalWidth = detectTerminalWidth(), safetyMargin = 4;
   function truncateToFit(text, available) {
     if (available <= 0) return "\u2026";
     if (text.length <= available) return text;
     const keep = Math.max(0, available - 1);
     return keep > 0 ? `${text.slice(0, keep)}\u2026` : "\u2026";
   }
-  const MAX_BAR_BLOCKS = 20, trailingLineOneParts = twoLine ? [] : [rateLimitsPart, clockPart, costPart], contextPartZeroBar = usageTrio(usedPct, contextLabel, 0) + compactSuffix, modelContextPartZeroBar = [modelPart, contextPartZeroBar].filter(Boolean).join(" "), branchPlaceholderForBar = branch ? `${branchPrefix}${branch}${branchSuffix}` : "", repoPartForBar = [styledRepoName(repoName), leafPart, branchPlaceholderForBar, worktreePart, dirtyPart].filter(Boolean).join(" "), otherPartsForBar = [modelContextPartZeroBar, repoPartForBar, ...trailingLineOneParts].filter(Boolean), lengthWithoutBar = stripAnsi(otherPartsForBar.join(SEP)).length, barBudget = terminalWidth - safetyMargin - lengthWithoutBar - 1, barBlocks = hasWorktree ? 0 : Math.max(0, Math.min(MAX_BAR_BLOCKS, barBudget)), contextPart = usageTrio(usedPct, contextLabel, barBlocks) + compactSuffix, modelContextPart = [modelPart, contextPart].filter(Boolean).join(" "), branchPlaceholder = branch ? `${branchPrefix}${branchSuffix}` : "", repoPartWithBranchPlaceholder = [
+  const contextPart = usageTrio(usedPct, contextLabel) + compactSuffix + cacheSuffix, modelContextPart = [modelPart, contextPart].filter(Boolean).join(" "), twoLine = terminalWidth < 160, trailingLineOneParts = twoLine ? [] : [rateLimitsPart, clockPart, costPart], branchPlaceholder = branch ? `${branchPrefix}${branchSuffix}` : "", repoPartWithBranchPlaceholder = [
     styledRepoName(repoName),
     leafPart,
     branchPlaceholder,

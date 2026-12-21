@@ -11,8 +11,9 @@ This repository also includes a native [Codex CLI](https://developers.openai.com
 Reading left to right:
 
 - 🤖 **Model** — display name, plus the reasoning effort level abbreviated in parentheses when set: `(L)` low, `(M)` medium, `(H)` high, `(X)` xhigh, `(MAX)` max (e.g. `Sonnet 5.5 (M)`). Unknown levels are shown as-is.
-- 🪟 **Context usage** — tokens used vs. the full context window, with a gradient bar (green → yellow → red, up to 20 blocks) and the percentage of that full window (e.g. `84.6k/1.0M 🟢 ████ 8%`)
-- **To compact** — after a `-`, the percentage remaining before auto-compact, computed as `100 - used_percentage` (Claude Code measures `used_percentage` against the auto-compact window rather than the full window since v2.1.336; e.g. `- 79% to compact`). Hidden when Claude Code doesn't report a value.
+- 🪟 **Context usage** — tokens used vs. the full context window, with the percentage of that full window and a threshold emoji (e.g. `84.6k/1.0M 🟢 8%`)
+- **Compact** — `(compact 77%)`, the percentage remaining before auto-compact, computed as `100 - used_percentage` (Claude Code measures `used_percentage` against the auto-compact window rather than the full window since v2.1.336). Hidden when Claude Code doesn't report a value.
+- **Cache** — `cache R 59.6k/W 390`, cache read / cache write tokens of the last API call. Hidden when there is no cache usage.
 - **Repo & branch** — repo name, current directory leaf (if different from the repo root), and the git branch, prefixed with 🌿
 - 🌳 **Worktree** — when the session is running inside a git worktree, its name is shown next to the branch
 - **Dirty status** — counts of modified (`~`), untracked (`?`), added (`+`), and deleted (`-`) files
@@ -30,17 +31,16 @@ Colors and emoji thresholds scale automatically with usage:
 | 70–90% | 🔥 | $\color{#E66414}{\textsf{orange}}$ |
 | 90%+ | 🚨 | $\color{#DC2814}{\textsf{red}}$ |
 
-The context bar, branch name, and repo name all shrink dynamically so the whole line always fits within the terminal width. Terminal width is detected from the `COLUMNS` environment variable Claude Code provides (since the script's stdout isn't a TTY, `process.stdout.columns` isn't available), falling back to parsing `mode con` on Windows when `COLUMNS` is unset, and finally a hardcoded 120 if neither is available. A fixed margin also accounts for the few columns of chrome Claude Code itself reserves around the rendered statusline row.
+The branch name and repo name shrink dynamically so the whole line always fits within the terminal width. Terminal width is detected from the `COLUMNS` environment variable Claude Code provides (since the script's stdout isn't a TTY, `process.stdout.columns` isn't available), falling back to parsing `mode con` on Windows when `COLUMNS` is unset, and finally a hardcoded 120 if neither is available. A fixed margin also accounts for the few columns of chrome Claude Code itself reserves around the rendered statusline row.
 
-When the line is too long, three things shrink in order, each only kicking in once the previous one can't free up enough room on its own:
+When the line is too long, two things shrink in order, each only kicking in once the previous one can't free up enough room on its own:
 
-1. **The context bar shrinks first**, by drawing fewer of its (up to 20) blocks — fully redrawn at every size, not just cut off, so the fill proportion and gradient colors are always correct — down to 0 blocks (just the label, emoji, and percentage) if needed. It also collapses straight to 0 blocks whenever a worktree indicator is shown, to make room for it.
-2. **The branch name shrinks second** (with a `…`), sized against the full, untruncated repo name.
-3. **The repo name shrinks third** (with a `…`), against whatever budget is left once the branch is already final.
+1. **The branch name shrinks first** (with a `…`), sized against the full, untruncated repo name.
+2. **The repo name shrinks second** (with a `…`), against whatever budget is left once the branch is already final.
 
 A final whole-line safety net hard-truncates the entire rendered line as a last resort, so it can never overflow and get cut off mid-segment by the terminal itself.
 
-Below 160 columns (e.g. a non-maximized window or a split pane), the line switches to a **2-row layout** instead of shrinking everything to fit one row: model, context bar, and repo/branch/dirty-status on row 1; rate limits, session duration, and cost on row 2. Each row gets the full terminal width to itself, so the context bar and branch/repo name typically need less shrinking than they would squeezed onto a single wide line.
+Below 160 columns (e.g. a non-maximized window or a split pane), the line switches to a **2-row layout** instead of shrinking everything to fit one row: model, context, and repo/branch/dirty-status on row 1; rate limits, session duration, and cost on row 2. Each row gets the full terminal width to itself, so the branch/repo name typically need less shrinking than they would squeezed onto a single wide line.
 
 ## Install
 
@@ -66,7 +66,7 @@ You can also run `/statusline` in the Codex TUI to adjust the order interactivel
 ## Files
 
 - **`statusline.ts`** — TypeScript source; `npm install && npm run build` compiles it to `statusline.js` (committed, so the command stays `node statusline.js` with no runtime TS overhead).
-- **`statusline.js`** — compiled output of the above; the primary, actively maintained implementation (Node.js, no dependencies beyond built-ins). Includes rate limits, effort level, session duration, cost, and dynamic context-bar/branch/repo-name shrinking to fit the terminal width.
+- **`statusline.js`** — compiled output of the above; the primary, actively maintained implementation (Node.js, no dependencies beyond built-ins). Includes rate limits, effort level, session duration, cost, and dynamic branch/repo-name shrinking to fit the terminal width.
 - **`statusline.sh`** ⚠️ **obsolete** — an earlier, simpler bash/jq/awk implementation covering only the core repo/branch/context/cost/velocity/model segments. Superseded by `statusline.js`, which has since gained rate limits, effort level, session duration, dirty-status breakdown, and dynamic branch truncation that were never ported back to the bash version. Kept around for reference only; not recommended for new setups.
 
 **AI Disclaimer:** _This repo is 100% written and maintained by Claude Code — every commit, feature, and this README included._
