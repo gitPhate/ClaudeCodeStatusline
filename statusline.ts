@@ -348,9 +348,20 @@ process.stdin.on('end', () => {
   const TWO_LINE_WIDTH_THRESHOLD = 160;
   const twoLine = terminalWidth < TWO_LINE_WIDTH_THRESHOLD;
 
-  // In 2-line mode, rate-limits/clock/cost move to row 2, so they no
-  // longer compete with the branch/repo for row 1's width budget.
-  const trailingLineOneParts = twoLine ? [] : [rateLimitsPart, clockPart, costPart];
+  // On a single row, shed the trailing cost, then the clock, before the branch
+  // or repo name has to shrink — measured against the full, untruncated line.
+  const fullRepoPart = [styledRepoName(repoName), leafPart, branch ? `${branchPrefix}${branch}${branchSuffix}` : '', worktreePart, dirtyPart]
+    .filter(Boolean)
+    .join(' ');
+  const fitsOneRow = (trailing: string[]): boolean =>
+    stripAnsi([modelContextPart, fullRepoPart, ...trailing].filter(Boolean).join(SEP)).length <=
+    terminalWidth - safetyMargin;
+  let trailingLineOneParts: string[] = [];
+  if (!twoLine) {
+    trailingLineOneParts = [rateLimitsPart, clockPart, costPart];
+    if (!fitsOneRow(trailingLineOneParts)) trailingLineOneParts = [rateLimitsPart, clockPart];
+    if (!fitsOneRow(trailingLineOneParts)) trailingLineOneParts = [rateLimitsPart];
+  }
 
   // Branch shrinks first, sized against the full (untruncated) repo name.
   const branchPlaceholder = branch ? `${branchPrefix}${branchSuffix}` : '';

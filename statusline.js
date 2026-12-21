@@ -128,7 +128,10 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
     const keep = Math.max(0, available - 1);
     return keep > 0 ? `${text.slice(0, keep)}\u2026` : "\u2026";
   }
-  const contextPart = usageTrio(usedPct, contextLabel) + compactSuffix + cacheSuffix, modelContextPart = [modelPart, contextPart].filter(Boolean).join(" "), twoLine = terminalWidth < 160, trailingLineOneParts = twoLine ? [] : [rateLimitsPart, clockPart, costPart], branchPlaceholder = branch ? `${branchPrefix}${branchSuffix}` : "", repoPartWithBranchPlaceholder = [
+  const contextPart = usageTrio(usedPct, contextLabel) + compactSuffix + cacheSuffix, modelContextPart = [modelPart, contextPart].filter(Boolean).join(" "), twoLine = terminalWidth < 160, fullRepoPart = [styledRepoName(repoName), leafPart, branch ? `${branchPrefix}${branch}${branchSuffix}` : "", worktreePart, dirtyPart].filter(Boolean).join(" "), fitsOneRow = (trailing) => stripAnsi([modelContextPart, fullRepoPart, ...trailing].filter(Boolean).join(SEP)).length <= terminalWidth - safetyMargin;
+  let trailingLineOneParts = [];
+  twoLine || (trailingLineOneParts = [rateLimitsPart, clockPart, costPart], fitsOneRow(trailingLineOneParts) || (trailingLineOneParts = [rateLimitsPart, clockPart]), fitsOneRow(trailingLineOneParts) || (trailingLineOneParts = [rateLimitsPart]));
+  const branchPlaceholder = branch ? `${branchPrefix}${branchSuffix}` : "", repoPartWithBranchPlaceholder = [
     styledRepoName(repoName),
     leafPart,
     branchPlaceholder,

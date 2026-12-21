@@ -33,10 +33,11 @@ Colors and emoji thresholds scale automatically with usage:
 
 The branch name and repo name shrink dynamically so the whole line always fits within the terminal width. Terminal width is detected from the `COLUMNS` environment variable Claude Code provides (since the script's stdout isn't a TTY, `process.stdout.columns` isn't available), falling back to parsing `mode con` on Windows when `COLUMNS` is unset, and finally a hardcoded 120 if neither is available. A fixed margin also accounts for the few columns of chrome Claude Code itself reserves around the rendered statusline row.
 
-When the line is too long, two things shrink in order, each only kicking in once the previous one can't free up enough room on its own:
+When the line is too long, three things shrink in order, each only kicking in once the previous one can't free up enough room on its own:
 
-1. **The branch name shrinks first** (with a `…`), sized against the full, untruncated repo name.
-2. **The repo name shrinks second** (with a `…`), against whatever budget is left once the branch is already final.
+1. **The trailing cost, then the session duration, are dropped first** (single-row layout only), before any name has to shrink.
+2. **The branch name shrinks second** (with a `…`), sized against the full, untruncated repo name.
+3. **The repo name shrinks third** (with a `…`), against whatever budget is left once the branch is already final.
 
 A final whole-line safety net hard-truncates the entire rendered line as a last resort, so it can never overflow and get cut off mid-segment by the terminal itself.
 
