@@ -279,7 +279,7 @@ process.stdin.on('end', () => {
     : `🪟 ${formatTokenCount(totalInputTokens)}`;
 
   const compactSuffix =
-    compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.max(0, Math.round(100 - compactPct))}% left to compact${RESET}` : '';
+    compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.max(0, Math.round(100 - compactPct))}% to compact${RESET}` : '';
 
   const DOT = ` ${fg24(100, 100, 100)}·${RESET} `;
 
