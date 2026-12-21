@@ -15,7 +15,7 @@ Reading left to right:
 - **Compact** — `(compact 77%)`, the percentage remaining before auto-compact, computed as `100 - used_percentage` (Claude Code measures `used_percentage` against the auto-compact window rather than the full window since v2.1.336). Hidden when Claude Code doesn't report a value.
 - **Cache** — `cache R 59.6k/W 390`, cache read / cache write tokens of the last API call. Hidden when there is no cache usage.
 - **Repo & branch** — repo name, current directory leaf (if different from the repo root), and the git branch, prefixed with 🌿
-- 🌳 **Worktree** — when the session is running inside a git worktree, its name is shown next to the branch
+- 🌳 **Worktree** — marks a session running inside a git worktree. At the worktree root the directory leaf is hidden; in subfolders it is still shown
 - **Dirty status** — counts of modified (`~`), untracked (`?`), added (`+`), and deleted (`-`) files
 - **Rate limits** — 5-hour and 7-day usage percentages with an emoji threshold indicator (🟢/🚧/🔔/🔥/🚨) and a reset countdown
 - ⏱️ **Session duration** — cumulative wall-clock time for the current Claude Code session. Shown as `Xm Ys`, or `Xh Ym` once it passes 60 minutes.

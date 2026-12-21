@@ -3,6 +3,7 @@
 // All colors are 24-bit truecolor ANSI escapes.
 
 import { execSync } from 'child_process';
+import { existsSync } from 'fs';
 import * as path from 'path';
 
 // Bump on every non-temporary change (semver: major.minor.patch). Since the
@@ -219,8 +220,15 @@ process.stdin.on('end', () => {
     return `\x1b[1m${fg24(230, 200, 50)}${name}${RESET}`;
   }
 
+  const hasWorktree = Boolean(input?.worktree?.name || input?.workspace?.git_worktree);
+  const worktreePart = hasWorktree ? `${fg24(80, 220, 120)}🌳${RESET}` : '';
+
+  // A worktree root (the folder holding the `.git` file) only repeats what the
+  // branch already says, so its name is hidden; subfolders still show.
+  const atWorktreeRoot = hasWorktree && existsSync(path.join(cwd, '.git'));
   const leafName = path.basename(cwd);
-  const leafPart = leafName && leafName !== repoName ? `${fg24(150, 150, 150)}/${leafName}${RESET}` : '';
+  const leafPart =
+    leafName && leafName !== repoName && !atWorktreeRoot ? `${fg24(150, 150, 150)}/${leafName}${RESET}` : '';
 
   const dirtyPart = branch
     ? [
@@ -235,10 +243,6 @@ process.stdin.on('end', () => {
 
   const branchPrefix = branch ? `\x1b[1m${fg24(0, 215, 215)}🌿 (` : '';
   const branchSuffix = branch ? `)${RESET}` : '';
-
-  const worktreeName = input?.worktree?.name || input?.workspace?.git_worktree || '';
-  const hasWorktree = Boolean(worktreeName);
-  const worktreePart = hasWorktree ? `${fg24(80, 220, 120)}🌳 ${worktreeName}${RESET}` : '';
 
   const contextLabel = maxContextTokens
     ? `🪟 ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}`

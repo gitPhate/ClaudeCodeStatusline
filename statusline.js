@@ -19,7 +19,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: !0 }) : target,
   mod
 ));
-var import_child_process = require("child_process"), path = __toESM(require("path"));
+var import_child_process = require("child_process"), import_fs = require("fs"), path = __toESM(require("path"));
 const SCRIPT_VERSION = "1.4.0";
 process.argv.includes("--version") && (process.stdout.write(`${SCRIPT_VERSION}
 `), process.exit(0));
@@ -91,12 +91,12 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
   function styledRepoName(name) {
     return `\x1B[1m${fg24(230, 200, 50)}${name}${RESET}`;
   }
-  const leafName = path.basename(cwd), leafPart = leafName && leafName !== repoName ? `${fg24(150, 150, 150)}/${leafName}${RESET}` : "", dirtyPart = branch ? [
+  const hasWorktree = !!(input?.worktree?.name || input?.workspace?.git_worktree), worktreePart = hasWorktree ? `${fg24(80, 220, 120)}\u{1F333}${RESET}` : "", atWorktreeRoot = hasWorktree && (0, import_fs.existsSync)(path.join(cwd, ".git")), leafName = path.basename(cwd), leafPart = leafName && leafName !== repoName && !atWorktreeRoot ? `${fg24(150, 150, 150)}/${leafName}${RESET}` : "", dirtyPart = branch ? [
     modified > 0 ? `${fg24(230, 180, 20)}~${modified}${RESET}` : "",
     untracked > 0 ? `${fg24(150, 150, 150)}?${untracked}${RESET}` : "",
     added > 0 ? `${fg24(0, 200, 80)}+${added}${RESET}` : "",
     deleted > 0 ? `${fg24(220, 40, 20)}-${deleted}${RESET}` : ""
-  ].filter(Boolean).join(" ") : "", branchPrefix = branch ? `\x1B[1m${fg24(0, 215, 215)}\u{1F33F} (` : "", branchSuffix = branch ? `)${RESET}` : "", worktreeName = input?.worktree?.name || input?.workspace?.git_worktree || "", worktreePart = !!worktreeName ? `${fg24(80, 220, 120)}\u{1F333} ${worktreeName}${RESET}` : "", contextLabel = maxContextTokens ? `\u{1FA9F} ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}` : `\u{1FA9F} ${formatTokenCount(totalInputTokens)}`, compactSuffix = compactPct > 0 ? ` ${fg24(150, 150, 150)}(compact ${Math.max(0, Math.round(100 - compactPct))}%)${RESET}` : "", DOT = ` ${fg24(100, 100, 100)}\xB7${RESET} `, cacheSuffix = cacheReadTokens > 0 || cacheWriteTokens > 0 ? `${DOT}${fg24(150, 150, 150)}cache R ${formatTokenCount(cacheReadTokens)}/W ${formatTokenCount(cacheWriteTokens)}${RESET}` : "";
+  ].filter(Boolean).join(" ") : "", branchPrefix = branch ? `\x1B[1m${fg24(0, 215, 215)}\u{1F33F} (` : "", branchSuffix = branch ? `)${RESET}` : "", contextLabel = maxContextTokens ? `\u{1FA9F} ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}` : `\u{1FA9F} ${formatTokenCount(totalInputTokens)}`, compactSuffix = compactPct > 0 ? ` ${fg24(150, 150, 150)}(compact ${Math.max(0, Math.round(100 - compactPct))}%)${RESET}` : "", DOT = ` ${fg24(100, 100, 100)}\xB7${RESET} `, cacheSuffix = cacheReadTokens > 0 || cacheWriteTokens > 0 ? `${DOT}${fg24(150, 150, 150)}cache R ${formatTokenCount(cacheReadTokens)}/W ${formatTokenCount(cacheWriteTokens)}${RESET}` : "";
   function resetBracket(resetsAtSec) {
     const resetIn = formatResetIn(resetsAtSec);
     return resetIn ? ` ${fg24(150, 150, 150)}(R ${resetIn})${RESET}` : "";
