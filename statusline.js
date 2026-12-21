@@ -121,7 +121,7 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
   ].filter(Boolean).join(" ") : "", branchPrefix = branch ? `\x1B[1m${fg24(0, 215, 215)}\u{1F33F} (` : "", branchSuffix = branch ? `)${RESET}` : "", worktreeName = input?.worktree?.name || input?.workspace?.git_worktree || "", hasWorktree = !!worktreeName, worktreePart = hasWorktree ? `${fg24(80, 220, 120)}\u{1F333} ${worktreeName}${RESET}` : "", contextLabel = maxContextTokens ? `\u{1FA9F} ${formatTokenCount(totalInputTokens)}/${formatTokenCount(maxContextTokens)}` : `\u{1FA9F} ${formatTokenCount(totalInputTokens)}`, compactSuffix = compactPct > 0 ? ` ${fg24(100, 100, 100)}-${RESET} ${fg24(150, 150, 150)}${Math.max(0, Math.round(100 - compactPct))}% to compact${RESET}` : "", DOT = ` ${fg24(100, 100, 100)}\xB7${RESET} `;
   function resetBracket(resetsAtSec) {
     const resetIn = formatResetIn(resetsAtSec);
-    return resetIn ? ` ${fg24(150, 150, 150)}(reset ${resetIn})${RESET}` : "";
+    return resetIn ? ` ${fg24(150, 150, 150)}(R ${resetIn})${RESET}` : "";
   }
   const rateLimitSegments = [];
   rateLimitPct != null && rateLimitSegments.push(usagePct(Number(rateLimitPct), "5h") + resetBracket(rateLimitResetsAt)), weekLimitPct != null && rateLimitSegments.push(usagePct(Number(weekLimitPct), "7d") + resetBracket(weekLimitResetsAt));

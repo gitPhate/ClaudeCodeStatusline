@@ -285,7 +285,7 @@ process.stdin.on('end', () => {
 
   function resetBracket(resetsAtSec: number | undefined): string {
     const resetIn = formatResetIn(resetsAtSec);
-    return resetIn ? ` ${fg24(150, 150, 150)}(reset ${resetIn})${RESET}` : '';
+    return resetIn ? ` ${fg24(150, 150, 150)}(R ${resetIn})${RESET}` : '';
   }
 
   const rateLimitSegments: string[] = [];
