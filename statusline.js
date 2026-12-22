@@ -20,7 +20,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var import_child_process = require("child_process"), import_fs = require("fs"), path = __toESM(require("path"));
-const SCRIPT_VERSION = "1.5.0";
+const SCRIPT_VERSION = "1.5.1";
 process.argv.includes("--version") && (process.stdout.write(`${SCRIPT_VERSION}
 `), process.exit(0));
 let raw = "";
