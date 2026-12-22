@@ -34,7 +34,7 @@ process.stdin.on("data", (chunk) => raw += chunk), process.stdin.on("end", () =>
   const model = input?.model?.display_name || "unknown", cwd = input?.workspace?.current_dir || input?.cwd || ".", repoNameFromInput = input?.workspace?.repo?.name, compactPct = Number(input?.context_window?.used_percentage ?? 0) || 0, totalInputTokens = Number(input?.context_window?.total_input_tokens ?? 0) || 0, maxContextTokens = Number(input?.context_window?.max_tokens ?? input?.context_window?.context_window_size ?? 0) || 0, usedPct = maxContextTokens > 0 ? totalInputTokens * 100 / maxContextTokens : compactPct, cacheReadTokens = Number(input?.context_window?.current_usage?.cache_read_input_tokens ?? 0) || 0, cacheWriteTokens = Number(input?.context_window?.current_usage?.cache_creation_input_tokens ?? 0) || 0, rateLimitPct = input?.rate_limits?.five_hour?.used_percentage, weekLimitPct = input?.rate_limits?.seven_day?.used_percentage, rateLimitResetsAt = input?.rate_limits?.five_hour?.resets_at, weekLimitResetsAt = input?.rate_limits?.seven_day?.resets_at, effortLevel = input?.effort?.level || "", durationMs = Number(input?.cost?.total_duration_ms ?? 0) || 0, totalCostUsd = Number(input?.cost?.total_cost_usd ?? 0) || 0, repoName = repoNameFromInput || path.basename(cwd);
   let branch = "", modified = 0, untracked = 0, added = 0, deleted = 0;
   try {
-    const statusLines = (0, import_child_process.execSync)("git --no-optional-locks status --porcelain --branch --untracked-files=all", {
+    const statusLines = (0, import_child_process.execFileSync)("git", ["--no-optional-locks", "status", "--porcelain", "--branch", "--untracked-files=all"], {
       cwd,
       stdio: ["ignore", "pipe", "ignore"]
     }).toString().split(`

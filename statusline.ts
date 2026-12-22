@@ -2,7 +2,7 @@
 // Claude Code status line: repo | branch | context | usage | cost | velocity | model
 // All colors are 24-bit truecolor ANSI escapes.
 
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 import { existsSync } from 'fs';
 import * as path from 'path';
 
@@ -82,7 +82,9 @@ process.stdin.on('end', () => {
   let added = 0;
   let deleted = 0;
   try {
-    const statusLines = execSync('git --no-optional-locks status --porcelain --branch --untracked-files=all', {
+    // No shell in between: spawning cmd.exe on Windows costs ~40ms per render.
+    const gitArgs = ['--no-optional-locks', 'status', '--porcelain', '--branch', '--untracked-files=all'];
+    const statusLines = execFileSync('git', gitArgs, {
       cwd,
       stdio: ['ignore', 'pipe', 'ignore'],
     })
