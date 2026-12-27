@@ -223,7 +223,9 @@ process.stdin.on('end', () => {
   }
 
   const hasWorktree = Boolean(input?.worktree?.name || input?.workspace?.git_worktree);
-  const worktreePart = hasWorktree ? `${fg24(80, 220, 120)}🌳${RESET}` : '';
+  // In a worktree the branch takes the tree icon and color; the standalone
+  // marker is only needed when there is no branch to carry it.
+  const worktreePart = hasWorktree && !branch ? `${fg24(80, 220, 120)}🌳${RESET}` : '';
 
   // A worktree root (the folder holding the `.git` file) only repeats what the
   // branch already says, so its name is hidden; subfolders still show.
@@ -243,7 +245,8 @@ process.stdin.on('end', () => {
         .join(' ')
     : '';
 
-  const branchPrefix = branch ? `\x1b[1m${fg24(0, 215, 215)}🌿 (` : '';
+  const branchStyle = hasWorktree ? `${fg24(80, 220, 120)}🌳` : `${fg24(0, 215, 215)}🌿`;
+  const branchPrefix = branch ? `\x1b[1m${branchStyle} (` : '';
   const branchSuffix = branch ? `)${RESET}` : '';
 
   const contextLabel = maxContextTokens
