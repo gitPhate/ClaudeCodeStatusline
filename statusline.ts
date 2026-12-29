@@ -30,6 +30,7 @@ interface StatusInput {
     max_tokens?: number;
     context_window_size?: number;
     current_usage?: {
+      input_tokens?: number;
       cache_creation_input_tokens?: number;
       cache_read_input_tokens?: number;
     } | null;
@@ -63,7 +64,8 @@ process.stdin.on('end', () => {
   const maxContextTokens =
     Number(input?.context_window?.max_tokens ?? input?.context_window?.context_window_size ?? 0) || 0;
   const usedPct = maxContextTokens > 0 ? (totalInputTokens * 100) / maxContextTokens : compactPct;
-  // Cache tokens of the last API call (null/absent before the first request).
+  // Input tokens of the last API call (null/absent before the first request).
+  const uncachedTokens = Number(input?.context_window?.current_usage?.input_tokens ?? 0) || 0;
   const cacheReadTokens = Number(input?.context_window?.current_usage?.cache_read_input_tokens ?? 0) || 0;
   const cacheWriteTokens = Number(input?.context_window?.current_usage?.cache_creation_input_tokens ?? 0) || 0;
   const rateLimitPct = input?.rate_limits?.five_hour?.used_percentage;
@@ -258,10 +260,14 @@ process.stdin.on('end', () => {
 
   const DOT = ` ${fg24(100, 100, 100)}·${RESET} `;
 
-  const cacheSuffix =
-    cacheReadTokens > 0 || cacheWriteTokens > 0
-      ? `${DOT}${fg24(150, 150, 150)}cache R ${formatTokenCount(cacheReadTokens)}/W ${formatTokenCount(cacheWriteTokens)}${RESET}`
-      : '';
+  // Share of the last call's input served from cache. Floored, so a partial
+  // miss never reads as 100%.
+  let cacheSuffix = '';
+  if (cacheReadTokens > 0 || cacheWriteTokens > 0) {
+    const hitPct = Math.floor((cacheReadTokens * 100) / (cacheReadTokens + cacheWriteTokens + uncachedTokens));
+    const color = hitPct >= 90 ? fg24(150, 150, 150) : hitPct >= 50 ? fg24(230, 180, 20) : fg24(220, 40, 20);
+    cacheSuffix = `${DOT}${color}cache ${hitPct}%${RESET}`;
+  }
 
   function resetBracket(resetsAtSec: number | undefined): string {
     const resetIn = formatResetIn(resetsAtSec);

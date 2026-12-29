@@ -13,7 +13,7 @@ Reading left to right:
 - 🤖 **Model** — display name, plus the reasoning effort level abbreviated in parentheses when set: `(L)` low, `(M)` medium, `(H)` high, `(X)` xhigh, `(MAX)` max (e.g. `Sonnet 5.5 (M)`). Unknown levels are shown as-is.
 - 🪟 **Context usage** — tokens used vs. the full context window, with the percentage of that full window and a threshold emoji (e.g. `84.6k/1.0M 🟢 8%`)
 - **Compact** — `(compact 77%)`, the percentage remaining before auto-compact, computed as `100 - used_percentage` (Claude Code measures `used_percentage` against the auto-compact window rather than the full window since v2.1.336). Hidden when Claude Code doesn't report a value.
-- **Cache** — `cache R 59.6k/W 390`, cache read / cache write tokens of the last API call. Hidden when there is no cache usage.
+- **Cache** — `cache 98%`, share of the last API call's input tokens read from cache. Gray from 90%, yellow from 50%, red below. Hidden when there is no cache usage.
 - **Repo & branch** — repo name, current directory leaf (if different from the repo root), and the git branch, prefixed with 🌿
 - 🌳 **Worktree** — inside a git worktree, the branch is prefixed with 🌳 instead of 🌿 and shown in light green. At the worktree root the directory leaf is hidden; in subfolders it is still shown
 - **Dirty status** — counts of modified (`~`), untracked (`?`), added (`+`), and deleted (`-`) files
